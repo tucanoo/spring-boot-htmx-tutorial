@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+    Base layout template using Thymeleaf's native fragment system.
+    Pages include this via th:replace for head and nav, then provide their own content.
+
+    This file defines reusable fragments: head, nav, scripts.
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:hx="http://www.w3.org/1999/xhtml">
+
+<!-- ======================================================================
+     Fragment: <head> section with HTMX, CSS, and CSRF meta tags
+     Include in pages with: th:replace="~{layout/main :: head('Page Title')}"
+     ====================================================================== -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title}">HTMX + Spring Boot Tutorial</title>
+
+    <!--
+        ARTICLE CONCEPT: CSRF Meta Tags (Fallback)
+
+        When using the hx: Thymeleaf dialect (e.g. hx:post, hx:delete), CSRF tokens
+        are injected automatically. These meta tags are a FALLBACK for cases where
+        you use plain hx- attributes without the dialect. The htmx:configRequest
+        listener in the scripts fragment reads them and adds the token to every request.
+    -->
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+
+    <link rel="stylesheet" th:href="@{/css/styles.css}"/>
+
+    <!--
+        HTMX 2.0.8 — the 14 KB library that powers all interactivity.
+        No build step, no npm, no bundler. Just a script tag.
+    -->
+    <script src="https://unpkg.com/htmx.org@2.0.8"
+            crossorigin="anonymous"></script>
+
+    <!--
+        ARTICLE CONCEPT: Error Handling — Response Targets Extension
+
+        This extension lets you define alternative swap targets for different
+        HTTP status codes. A 500 error routes to #error-banner instead of hx-target.
+    -->
+    <script src="https://unpkg.com/htmx-ext-response-targets@2.0.2/response-targets.js"></script>
+</head>
+
+<!-- ======================================================================
+     Fragment: Navigation bar
+     Include with: th:replace="~{layout/main :: nav}"
+     ====================================================================== -->
+<nav th:fragment="nav">
+    <div class="nav-content">
+        <a th:href="@{/contacts}" class="nav-brand">Contact Manager</a>
+        <div class="nav-links">
+            <a th:href="@{/contacts}">Contacts</a>
+            <form th:action="@{/logout}" method="post" class="inline-form">
+                <button type="submit" class="nav-link-button">Logout</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<!-- ======================================================================
+     Fragment: Global scripts (CSRF fallback, loading indicators)
+     Include with: th:replace="~{layout/main :: scripts}"
+     ====================================================================== -->
+<div th:fragment="scripts" th:remove="tag">
+    <script>
+        /*
+         * ARTICLE CONCEPT: CSRF Token — Fallback for plain hx- attributes
+         *
+         * If you use hx-post (not hx:post), the Thymeleaf dialect can't inject
+         * the CSRF token. This listener adds it to every HTMX request as a header.
+         */
+        document.body.addEventListener('htmx:configRequest', function(event) {
+            var token = document.querySelector('meta[name="_csrf"]').content;
+            var header = document.querySelector('meta[name="_csrf_header"]').content;
+            event.detail.headers[header] = token;
+        });
+
+        /*
+         * ARTICLE CONCEPT: Loading Indicators — Global Progress Bar
+         *
+         * Shows/hides a top progress bar during any HTMX request.
+         */
+        document.body.addEventListener('htmx:beforeRequest', function() {
+            document.getElementById('global-progress').classList.add('active');
+        });
+        document.body.addEventListener('htmx:afterRequest', function() {
+            document.getElementById('global-progress').classList.remove('active');
+        });
+    </script>
+</div>
+
+</html>

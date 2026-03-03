@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{layout/main :: head('Login')}"></head>
+
+<body>
+    <nav th:replace="~{layout/main :: nav}"></nav>
+
+    <main>
+        <div class="login-container">
+            <h1>Login</h1>
+
+            <div th:if="${param.error}" class="alert alert-error">
+                Invalid username or password.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success">
+                You have been logged out.
+            </div>
+
+            <!--
+                Standard Spring Security form login.
+                hx-boost="false" ensures this is a full page form post (not AJAX),
+                which is important for proper session/cookie handling on login.
+            -->
+            <form th:action="@{/login}" method="post" hx-boost="false">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username"
+                           placeholder="user" autofocus/>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password"
+                           placeholder="password"/>
+                </div>
+                <button type="submit" class="btn btn-primary">Sign In</button>
+            </form>
+
+            <p class="hint">Credentials: <strong>user</strong> / <strong>password</strong></p>
+        </div>
+    </main>
+
+    <div th:replace="~{layout/main :: scripts}"></div>
+</body>
+</html>

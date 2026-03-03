@@ -1,0 +1,10 @@
+<!--
+    Error banner fragment — rendered by HtmxErrorHandler for unhandled exceptions.
+
+    The response-targets extension routes 4xx/5xx responses to #error-banner,
+    and this fragment provides the error state HTML that gets swapped in.
+-->
+<div class="alert alert-error" xmlns:th="http://www.thymeleaf.org">
+    <span th:text="${errorMessage}">An error occurred.</span>
+    <button onclick="this.parentElement.remove()" class="close-btn">&times;</button>
+</div>

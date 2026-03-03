@@ -1,0 +1,382 @@
+/* ============================================================================
+   HTMX + Spring Boot Tutorial — Minimal Styles
+   No CSS framework. Just enough to make the tutorial readable and demonstrate
+   HTMX's CSS class-based features (htmx-indicator, htmx-request, transitions).
+   ============================================================================ */
+
+/* --- Reset & Base --------------------------------------------------------- */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background: #f5f5f5;
+}
+
+main {
+    max-width: 800px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+/* --- Navigation ----------------------------------------------------------- */
+
+nav {
+    background: #1a1a2e;
+    color: white;
+    padding: 0.75rem 1rem;
+}
+
+.nav-content {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nav-brand {
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.nav-links {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.nav-links a {
+    color: #ccc;
+    text-decoration: none;
+}
+
+.nav-links a:hover {
+    color: white;
+}
+
+.nav-link-button {
+    background: none;
+    border: 1px solid #666;
+    color: #ccc;
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.nav-link-button:hover {
+    border-color: white;
+    color: white;
+}
+
+.inline-form {
+    display: inline;
+}
+
+/* --- Page Header ---------------------------------------------------------- */
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.badge {
+    background: #1a1a2e;
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+}
+
+/* --- Search --------------------------------------------------------------- */
+
+.search-section {
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.search-input {
+    width: 100%;
+    max-width: 400px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+/* --- Table ---------------------------------------------------------------- */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+th, td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    background: #f8f9fa;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    color: #666;
+}
+
+td a {
+    color: #2563eb;
+    text-decoration: none;
+}
+
+td a:hover {
+    text-decoration: underline;
+}
+
+.empty-state {
+    text-align: center;
+    color: #999;
+    padding: 2rem;
+}
+
+/* --- Row Removal Transition ----------------------------------------------- */
+/*
+ * ARTICLE CONCEPT: CSS Transitions with hx-swap
+ *
+ * When hx-swap="outerHTML swap:500ms" is used, HTMX adds the class
+ * "htmx-swapping" to the element for 500ms before removing it.
+ * This CSS transition fades and collapses the row smoothly.
+ */
+tr.htmx-swapping {
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+}
+
+/* --- Contact Detail ------------------------------------------------------- */
+
+.detail-panel {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    margin: 1rem 0;
+}
+
+.detail-panel h2 {
+    margin-bottom: 0.5rem;
+}
+
+.detail-panel p {
+    margin-bottom: 1rem;
+    color: #555;
+}
+
+/* --- Forms ---------------------------------------------------------------- */
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+}
+
+.form-group input {
+    width: 100%;
+    max-width: 400px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+.input-error {
+    border-color: #dc3545 !important;
+}
+
+.field-error {
+    color: #dc3545;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    display: block;
+}
+
+/* --- Buttons -------------------------------------------------------------- */
+
+.btn {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+    color: #333;
+    cursor: pointer;
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.btn:hover {
+    background: #f0f0f0;
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: white;
+    border-color: #2563eb;
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+
+.btn-danger {
+    background: #dc3545;
+    color: white;
+    border-color: #dc3545;
+    font-size: 0.8rem;
+    padding: 0.3rem 0.7rem;
+}
+
+.btn-danger:hover {
+    background: #c82333;
+}
+
+/* --- HTMX Loading Indicators --------------------------------------------- */
+/*
+ * ARTICLE CONCEPT: Loading Indicators
+ *
+ * HTMX provides built-in loading indicator support. Elements with the class
+ * "htmx-indicator" are hidden by default. When a request is in flight, HTMX
+ * adds "htmx-request" to the indicator element (or its parent if using
+ * hx-indicator), making it visible.
+ */
+.htmx-indicator {
+    display: none;
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+    display: inline;
+}
+
+/* --- Global Progress Bar -------------------------------------------------- */
+
+.progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: transparent;
+    z-index: 9999;
+}
+
+.progress-bar.active {
+    background: #2563eb;
+    animation: progress 2s ease-in-out infinite;
+}
+
+@keyframes progress {
+    0% { transform: translateX(-100%); }
+    50% { transform: translateX(0%); }
+    100% { transform: translateX(100%); }
+}
+
+/* --- Alerts --------------------------------------------------------------- */
+
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.alert-error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.alert-success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: inherit;
+    padding: 0 0.25rem;
+}
+
+/* --- Login ---------------------------------------------------------------- */
+
+.login-container {
+    max-width: 400px;
+    margin: 4rem auto;
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.login-container h1 {
+    margin-bottom: 1.5rem;
+}
+
+/* --- Dynamic Content Demo ------------------------------------------------- */
+
+.dynamic-panel {
+    background: #fff3cd;
+    border: 1px solid #ffeeba;
+    padding: 1rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+}
+
+.hint {
+    color: #666;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+/* --- Utility -------------------------------------------------------------- */
+
+hr {
+    border: none;
+    border-top: 1px solid #eee;
+    margin: 2rem 0;
+}
+
+h2 {
+    margin-bottom: 1rem;
+}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:hx="http://www.w3.org/1999/xhtml">
+
+<head th:replace="~{layout/main :: head('Contacts')}"></head>
+
+<!--
+    ARTICLE CONCEPT: Progressive Enhancement with hx-boost
+
+    Adding hx-boost="true" to the body tells HTMX to intercept ALL standard
+    anchor clicks and form submissions and convert them to AJAX requests.
+    The response replaces the body content, giving SPA-like navigation without
+    changing any links or forms. If JavaScript is disabled, everything still works.
+
+    hx-ext="response-targets" activates the error-routing extension globally.
+-->
+<body hx-boost="true" hx-ext="response-targets">
+
+    <!--
+        ARTICLE CONCEPT: Loading Indicators — Global Progress Bar
+
+        This bar becomes visible during any HTMX request via the
+        htmx:beforeRequest / htmx:afterRequest event listeners in the scripts fragment.
+    -->
+    <div id="global-progress" class="progress-bar"></div>
+
+    <!-- Error banner target for the response-targets extension -->
+    <div id="error-banner"></div>
+
+    <nav th:replace="~{layout/main :: nav}"></nav>
+
+    <main>
+
+        <div class="page-header">
+            <h1>Contacts</h1>
+
+            <!--
+                ARTICLE CONCEPT: Out-of-Band (OOB) Swaps
+
+                This element has hx-swap-oob="true" and a matching id="contact-count".
+                When the server includes this fragment in a response (via FragmentsRendering),
+                HTMX finds the element on the page with this id and swaps it automatically —
+                even though it's not the primary swap target.
+
+                This is how a delete action updates both the table AND this counter
+                in a single HTTP request.
+            -->
+            <span id="contact-count"
+                  class="badge"
+                  th:text="'Total: ' + ${contactCount}">
+            </span>
+        </div>
+
+        <!--
+            ARTICLE CONCEPT: Search Debouncing
+
+            hx-trigger="keyup changed delay:300ms" gives proper debouncing:
+            - delay:300ms — waits 300ms after the last keyup before firing
+            - changed — only fires if the value actually changed (ignores Shift, arrows)
+
+            Zero JavaScript debounce libraries needed.
+            hx-indicator="#search-spinner" shows a spinner while the request is in flight.
+        -->
+        <div class="search-section">
+            <input type="search"
+                   name="q"
+                   hx:get="@{/contacts/search}"
+                   hx-trigger="keyup changed delay:300ms"
+                   hx-target="#contact-table-body"
+                   hx-swap="outerHTML"
+                   hx-indicator="#search-spinner"
+                   placeholder="Search contacts..."
+                   class="search-input"
+                   autocomplete="off"/>
+            <span id="search-spinner" class="htmx-indicator">Searching...</span>
+        </div>
+
+        <!--
+            Contact table — the primary swap target for most HTMX interactions.
+        -->
+        <table id="contact-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <!--
+                ARTICLE CONCEPT: Fragment Rendering
+
+                th:fragment="contactTable" marks this as a named Thymeleaf fragment.
+                The controller returns "contacts/list :: contactTable" to render ONLY
+                this tbody, not the entire page. HTMX swaps it into the right place.
+            -->
+            <tbody th:fragment="contactTable" id="contact-table-body"
+                   hx-get="/contacts/search?q="
+                   hx-trigger="contactsUpdated from:body"
+                   hx-swap="outerHTML">
+                <tr th:each="contact : ${contacts}" th:id="'contact-row-' + ${contact.id}">
+                    <td>
+                        <!--
+                            ARTICLE CONCEPT: History — hx-push-url
+
+                            hx-push-url="true" pushes /contacts/{id} onto the browser
+                            history stack after a successful swap. The back button then
+                            restores the previous view from HTMX's cache or re-fetches it.
+                        -->
+                        <a hx:get="@{/contacts/{id}(id=${contact.id})}"
+                           hx-target="#contact-detail"
+                           hx-swap="innerHTML"
+                           hx-push-url="true"
+                           th:text="${contact.name}">
+                        </a>
+                    </td>
+                    <td th:text="${contact.email}"></td>
+                    <td>
+                        <!--
+                            Delete button using the hx: Thymeleaf dialect.
+
+                            hx:delete — the CSRF token is automatically injected by the dialect.
+                            hx-target="closest tr" — replaces the table row containing this button.
+                            hx-swap="outerHTML swap:500ms" — removes the row with a 500ms CSS transition.
+                            hx-confirm — shows a native browser confirmation dialog.
+
+                            hx-target-500="#error-banner" from the response-targets extension
+                            routes server errors to the banner, not into the table row.
+                        -->
+                        <button hx:delete="@{/contacts/{id}(id=${contact.id})}"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML swap:500ms"
+                                hx-confirm="Delete this contact?"
+                                hx-target-500="#error-banner"
+                                class="btn btn-danger">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(contacts)}">
+                    <td colspan="3" class="empty-state">No contacts found.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!--
+            ARTICLE CONCEPT: Contact Detail — hx-push-url target
+
+            This section shows contact details when a name link is clicked.
+            The view is populated by the viewContactFragment() controller method.
+        -->
+        <div id="contact-detail">
+            <div th:fragment="contactDetail" th:if="${contact != null}" class="detail-panel">
+                <h2 th:text="${contact.name}">Contact Name</h2>
+                <p>Email: <span th:text="${contact.email}">email@example.com</span></p>
+                <a th:href="@{/contacts}" class="btn">Back to list</a>
+            </div>
+        </div>
+
+        <hr/>
+
+        <!--
+            ARTICLE CONCEPT: Error Handling — Server-Side Validation
+
+            When validation fails, the controller returns "contacts/list :: contactForm"
+            which re-renders this form WITH the error messages. No client-side validation
+            code needed — the same Thymeleaf template handles both states.
+
+            The form uses hx:post (Thymeleaf dialect) so CSRF is automatic.
+            hx-target-4xx routes validation errors to #error-banner as a fallback.
+        -->
+        <div th:fragment="contactForm" id="contact-form-section">
+            <h2>Add New Contact</h2>
+            <form th:action="@{/contacts}" method="post"
+                  th:object="${contactForm}"
+                  hx-post="/contacts"
+                  hx-target="#contact-form-section"
+                  hx-swap="outerHTML"
+                  hx-target-4xx="#error-banner"
+                  hx-target-500="#error-banner">
+
+                <div class="form-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" name="name"
+                           th:field="*{name}"
+                           th:classappend="${#fields.hasErrors('name')} ? 'input-error' : ''"
+                           placeholder="Enter name"/>
+                    <span th:if="${#fields.hasErrors('name')}"
+                          th:errors="*{name}"
+                          class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email"
+                           th:field="*{email}"
+                           th:classappend="${#fields.hasErrors('email')} ? 'input-error' : ''"
+                           placeholder="Enter email"/>
+                    <span th:if="${#fields.hasErrors('email')}"
+                          th:errors="*{email}"
+                          class="field-error"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary"
+                        hx-indicator="#form-spinner">
+                    Add Contact
+                </button>
+                <!--
+                    ARTICLE CONCEPT: Loading Indicators
+
+                    hx-indicator="#form-spinner" shows this element while the request
+                    is in flight. HTMX adds the htmx-request class to the indicator,
+                    and our CSS makes it visible.
+                -->
+                <span id="form-spinner" class="htmx-indicator">Saving...</span>
+            </form>
+        </div>
+
+        <hr/>
+
+        <!--
+            ARTICLE CONCEPT: The htmx.process() Gotcha
+
+            When you inject HTML into the DOM using something OTHER than HTMX (e.g.
+            vanilla JS, Alpine.js, a modal library), HTMX has never seen those elements
+            and their hx-* attributes won't work.
+
+            Solution: call htmx.process(element) on the newly injected DOM node.
+
+            This demo shows content revealed by a button click using plain JavaScript.
+            Without htmx.process(), the hx-get on the injected button would not fire.
+        -->
+        <div>
+            <h2>htmx.process() Demo</h2>
+            <p class="hint">This demonstrates what happens when content with hx-* attributes
+               is injected into the DOM by JavaScript (not by HTMX).</p>
+
+            <button onclick="showDynamicContent()" class="btn">
+                Show Dynamic Content (via JS)
+            </button>
+
+            <div id="dynamic-section"></div>
+
+            <script th:inline="javascript">
+                function showDynamicContent() {
+                    var section = document.getElementById('dynamic-section');
+
+                    // Inject HTML with hx-* attributes using plain JavaScript
+                    section.innerHTML =
+                        '<div class="dynamic-panel">' +
+                        '  <p>This content was injected by JavaScript, not HTMX.</p>' +
+                        '  <button hx-get=[[@{/contacts/search?q=}]] ' +
+                        '          hx-target="#contact-table-body" ' +
+                        '          hx-swap="outerHTML" ' +
+                        '          class="btn btn-primary">' +
+                        '    Reload All Contacts (HTMX-powered)' +
+                        '  </button>' +
+                        '</div>';
+
+                    // WITHOUT this line, the hx-get above would be ignored by HTMX.
+                    // HTMX only processes hx-* attributes on elements it knows about.
+                    // Since we injected this content via innerHTML (not via an HTMX swap),
+                    // we must tell HTMX to scan and initialise the new elements.
+                    htmx.process(section);
+                }
+            </script>
+        </div>
+
+    </main>
+
+    <!--
+        OOB fragment definitions — th:remove="all" prevents these from rendering
+        on full-page loads, but Thymeleaf still indexes them as fragments.
+        This avoids the hx-boost + hx-swap-oob conflict where boosted navigation
+        extracts OOB elements from the response body before the main swap,
+        causing them to disappear.
+    -->
+    <div th:remove="all">
+        <span th:fragment="contactCount"
+              id="contact-count"
+              hx-swap-oob="true"
+              class="badge"
+              th:text="'Total: ' + ${contactCount}">
+        </span>
+    </div>
+
+    <div th:replace="~{layout/main :: scripts}"></div>
+
+</body>
+</html>
